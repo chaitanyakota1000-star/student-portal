@@ -1,0 +1,298 @@
+<%- include('../partials/head', { title: title }) %>
+<div class="portal-shell">
+  <%- include('../partials/navAdmin') %>
+
+  <div class="main-wrapper">
+    <%- include('../partials/topbar', {
+      pageTitle: pageTitle,
+      topSubtitle: 'Manage faculty members, university courses, and weekly lecture schedules',
+      user: user
+    }) %>
+
+    <main class="page-content">
+      <% if (flashMessage) { %><div class="alert alert-success"><%= flashMessage %></div><% } %>
+      <% if (errorMessage) { %><div class="alert alert-error"><%= errorMessage %></div><% } %>
+
+      <div class="grid-equal-2">
+        <!-- Add Faculty -->
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Add Faculty Member</h3>
+              <div class="card-subtitle">Creates faculty credentials and section mapping</div>
+            </div>
+          </div>
+          <form action="/admin/faculty" method="POST">
+            <div class="form-grid-2" style="margin-bottom: 12px;">
+              <div class="form-group">
+                <label>Full Name *</label>
+                <input type="text" name="fullName" class="form-control" placeholder="Dr. R. Subramanian" required />
+              </div>
+              <div class="form-group">
+                <label>Employee ID *</label>
+                <input type="text" name="employeeId" class="form-control" placeholder="FAC001" required />
+              </div>
+              <div class="form-group">
+                <label>Email *</label>
+                <input type="email" name="email" class="form-control" required />
+              </div>
+              <div class="form-group">
+                <label>Password *</label>
+                <input type="password" name="password" class="form-control" required />
+              </div>
+              <div class="form-group">
+                <label>Designation</label>
+                <input type="text" name="designation" class="form-control" placeholder="Associate Professor" />
+              </div>
+              <div class="form-group">
+                <label>Department</label>
+                <input type="text" name="department" class="form-control" placeholder="CSE" />
+              </div>
+              <div class="form-group" style="grid-column: span 2;">
+                <label>Assigned Sections (comma separated)</label>
+                <input type="text" name="assignedSections" class="form-control" placeholder="CSE-A, CSE-B" />
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Create Faculty</button>
+          </form>
+        </section>
+
+        <!-- Add Course -->
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Add University Course</h3>
+              <div class="card-subtitle">Assign course to faculty and publish to students</div>
+            </div>
+          </div>
+          <form action="/admin/courses" method="POST">
+            <div class="form-grid-2" style="margin-bottom: 12px;">
+              <div class="form-group">
+                <label>Course Code *</label>
+                <input type="text" name="code" class="form-control" placeholder="23CSE201" required />
+              </div>
+              <div class="form-group">
+                <label>Course Title *</label>
+                <input type="text" name="title" class="form-control" placeholder="Data Structures & Algorithms" required />
+              </div>
+              <div class="form-group">
+                <label>Credits *</label>
+                <input type="number" name="credits" min="1" step="0.5" class="form-control" required />
+              </div>
+              <div class="form-group">
+                <label>Semester *</label>
+                <input type="number" name="semester" min="1" max="12" class="form-control" required />
+              </div>
+              <div class="form-group">
+                <label>Section (or leave blank for ALL)</label>
+                <input type="text" name="section" class="form-control" placeholder="CSE-A" />
+              </div>
+              <div class="form-group">
+                <label>Assign Faculty</label>
+                <select name="facultyId" class="form-control">
+                  <option value="">Unassigned</option>
+                  <% facultyList.forEach((f) => { %>
+                    <option value="<%= f._id %>"><%= f.employeeId %> — <%= f.fullName %></option>
+                  <% }) %>
+                </select>
+              </div>
+            </div>
+            <label class="checkbox-row" style="margin-bottom: 12px;">
+              <input type="checkbox" name="isPublished" value="true" checked />
+              Publish course immediately to students
+            </label>
+            <button type="submit" class="btn btn-primary">Create Course</button>
+          </form>
+        </section>
+      </div>
+
+      <!-- Create & Publish Timetable Slot -->
+      <section class="card" style="margin-bottom: 20px;">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Create &amp; Publish Timetable Lecture Slot</h3>
+            <div class="card-subtitle">Students only see slots marked as Published</div>
+          </div>
+        </div>
+        <form action="/admin/timetable" method="POST">
+          <div class="form-grid" style="margin-bottom: 12px;">
+            <div class="form-group">
+              <label>Section *</label>
+              <input type="text" name="section" class="form-control" placeholder="CSE-A" required />
+            </div>
+            <div class="form-group">
+              <label>Day *</label>
+              <select name="dayOfWeek" class="form-control" required>
+                <option value="Monday">Monday</option>
+                <option value="Tuesday">Tuesday</option>
+                <option value="Wednesday">Wednesday</option>
+                <option value="Thursday">Thursday</option>
+                <option value="Friday">Friday</option>
+                <option value="Saturday">Saturday</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Start Time *</label>
+              <input type="text" name="startTime" class="form-control" placeholder="09:00 AM" required />
+            </div>
+            <div class="form-group">
+              <label>End Time</label>
+              <input type="text" name="endTime" class="form-control" placeholder="09:50 AM" />
+            </div>
+            <div class="form-group">
+              <label>Course</label>
+              <select name="courseId" class="form-control">
+                <option value="">Custom / Select course...</option>
+                <% courses.forEach((c) => { %>
+                  <option value="<%= c._id %>"><%= c.code %> — <%= c.title %></option>
+                <% }) %>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Lecture / Lab Title *</label>
+              <input type="text" name="courseTitle" class="form-control" placeholder="Data Structures & Algo" required />
+            </div>
+            <div class="form-group">
+              <label>Faculty</label>
+              <select name="facultyId" class="form-control">
+                <option value="">Select faculty...</option>
+                <% facultyList.forEach((f) => { %>
+                  <option value="<%= f._id %>"><%= f.fullName %></option>
+                <% }) %>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Room / Lab</label>
+              <input type="text" name="room" class="form-control" placeholder="LH 304" />
+            </div>
+            <div class="form-group">
+              <label>Block / Slot Pattern</label>
+              <input type="text" name="slotPattern" class="form-control" placeholder="A1 / B1" />
+            </div>
+          </div>
+          <label class="checkbox-row" style="margin-bottom: 12px;">
+            <input type="checkbox" name="isPublished" value="true" checked />
+            Publish timetable slot immediately to students
+          </label>
+          <button type="submit" class="btn btn-primary">Add Lecture Schedule Slot</button>
+        </form>
+      </section>
+
+      <!-- Faculty List -->
+      <section class="card" style="margin-bottom: 20px;">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Faculty Directory (<%= facultyList.length %>)</h3>
+          </div>
+        </div>
+        <% if (facultyList.length > 0) { %>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Employee ID &amp; Name</th>
+                  <th>Department</th>
+                  <th>Assigned Sections</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% facultyList.forEach((f) => { %>
+                  <tr>
+                    <td>
+                      <span class="code-badge"><%= f.employeeId %></span>
+                      <strong style="display:block;margin-top:4px;"><%= f.fullName %></strong>
+                      <div style="font-size:12px;color:var(--text-muted);"><%= f.user ? f.user.email : '' %></div>
+                    </td>
+                    <td><%= f.designation || 'Faculty' %> • <%= f.department || 'N/A' %></td>
+                    <td><%= (f.assignedSections || []).join(', ') || 'None' %></td>
+                    <td>
+                      <details style="margin-bottom:6px;">
+                        <summary class="btn btn-secondary btn-sm" style="display:inline-flex;">Edit</summary>
+                        <form action="/admin/faculty/<%= f._id %>/update" method="POST" style="margin-top:8px;display:grid;gap:6px;min-width:210px;">
+                          <input type="text" name="fullName" class="form-control" value="<%= f.fullName %>" required />
+                          <input type="text" name="employeeId" class="form-control" value="<%= f.employeeId %>" required />
+                          <input type="email" name="email" class="form-control" value="<%= f.user ? f.user.email : '' %>" />
+                          <input type="text" name="designation" class="form-control" value="<%= f.designation || '' %>" placeholder="Designation" />
+                          <input type="text" name="department" class="form-control" value="<%= f.department || '' %>" placeholder="Department" />
+                          <input type="text" name="assignedSections" class="form-control" value="<%= (f.assignedSections || []).join(', ') %>" placeholder="CSE-A, CSE-B" />
+                          <button type="submit" class="btn btn-primary btn-sm">Save</button>
+                        </form>
+                      </details>
+                      <form action="/admin/faculty/<%= f._id %>/delete" method="POST" onsubmit="return confirm('Delete this faculty member?');">
+                        <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                      </form>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        <% } else { %>
+          <div class="empty-state"><strong>No Faculty Added</strong><span>Create faculty accounts above.</span></div>
+        <% } %>
+      </section>
+
+      <!-- Courses & Timetable Tables -->
+      <div class="grid-equal-2">
+        <section class="card">
+          <div class="card-header"><h3 class="card-title">Courses (<%= courses.length %>)</h3></div>
+          <% if (courses.length > 0) { %>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Code</th><th>Title</th><th>Status</th><th>Actions</th></tr>
+                </thead>
+                <tbody>
+                  <% courses.forEach((c) => { %>
+                    <tr>
+                      <td><span class="code-badge"><%= c.code %></span></td>
+                      <td><strong><%= c.title %></strong><div style="font-size:12px;color:var(--text-muted);">Sem <%= c.semester %> • <%= c.section || 'ALL' %></div></td>
+                      <td><span class="badge <%= c.isPublished ? 'badge-green' : 'badge-muted' %>"><%= c.isPublished ? 'Published' : 'Hidden' %></span></td>
+                      <td style="display:flex;gap:6px;">
+                        <form action="/admin/courses/<%= c._id %>/toggle" method="POST"><button type="submit" class="btn btn-secondary btn-sm">Toggle</button></form>
+                        <form action="/admin/courses/<%= c._id %>/delete" method="POST"><button type="submit" class="btn btn-danger btn-sm">Del</button></form>
+                      </td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+          <% } else { %>
+            <div class="empty-state"><strong>No Courses Created</strong></div>
+          <% } %>
+        </section>
+
+        <section class="card">
+          <div class="card-header"><h3 class="card-title">Timetable Slots (<%= timetableSlots.length %>)</h3></div>
+          <% if (timetableSlots.length > 0) { %>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Section / Day</th><th>Slot</th><th>Status</th><th>Actions</th></tr>
+                </thead>
+                <tbody>
+                  <% timetableSlots.forEach((t) => { %>
+                    <tr>
+                      <td><span class="code-badge"><%= t.section %></span> <%= t.dayOfWeek %></td>
+                      <td><strong><%= t.courseTitle %></strong><div style="font-size:12px;color:var(--text-muted);"><%= t.startTime %> <%= t.room ? '• ' + t.room : '' %></div></td>
+                      <td><span class="badge <%= t.isPublished ? 'badge-green' : 'badge-muted' %>"><%= t.isPublished ? 'Published' : 'Draft' %></span></td>
+                      <td style="display:flex;gap:6px;">
+                        <form action="/admin/timetable/<%= t._id %>/toggle" method="POST"><button type="submit" class="btn btn-secondary btn-sm">Toggle</button></form>
+                        <form action="/admin/timetable/<%= t._id %>/delete" method="POST"><button type="submit" class="btn btn-danger btn-sm">Del</button></form>
+                      </td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+          <% } else { %>
+            <div class="empty-state"><strong>No Timetable Slots Created</strong></div>
+          <% } %>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,129 @@
+<%- include('../partials/head', { title: title }) %>
+<div class="portal-shell">
+  <%- include('../partials/navAdmin') %>
+
+  <div class="main-wrapper">
+    <%- include('../partials/topbar', {
+      pageTitle: pageTitle,
+      topSubtitle: 'System-wide academic metrics, RBAC controls, and approval queues',
+      user: user
+    }) %>
+
+    <main class="page-content">
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Total Students</div>
+          <div class="kpi-value-row"><span class="kpi-value"><%= kpis.totalStudents %></span></div>
+          <div class="kpi-sub"><a href="/admin/students" style="color:var(--crimson);font-weight:600;">Manage Students &rarr;</a></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Total Faculty</div>
+          <div class="kpi-value-row"><span class="kpi-value"><%= kpis.totalFaculty %></span></div>
+          <div class="kpi-sub"><%= kpis.totalCourses %> courses • <%= kpis.publishedTimetableCount %> published slots</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Attendance Shortages</div>
+          <div class="kpi-value-row">
+            <span class="kpi-value"><%= kpis.shortageCount %></span>
+            <span class="badge <%= kpis.shortageCount > 0 ? 'badge-red' : 'badge-green' %>"><%= kpis.shortageCount > 0 ? '< 75%' : 'Clear' %></span>
+          </div>
+          <div class="kpi-sub"><a href="/admin/reports" style="color:var(--crimson);font-weight:600;">View Shortage List &rarr;</a></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Certificate Queue</div>
+          <div class="kpi-value-row">
+            <span class="kpi-value"><%= kpis.pendingCertCount %></span>
+            <span class="kpi-unit">Pending</span>
+          </div>
+          <div class="kpi-sub"><%= kpis.approvedCertCount %> published to students</div>
+        </div>
+      </section>
+
+      <div class="grid-equal-2">
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Attendance Shortage Preview (&lt; 75%)</h3>
+              <div class="card-subtitle">Students flagged in published attendance</div>
+            </div>
+            <a href="/admin/reports" class="btn btn-secondary btn-sm">Full Reports</a>
+          </div>
+          <% if (shortages.length > 0) { %>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Student</th>
+                    <th>Section</th>
+                    <th>Overall</th>
+                    <th>Shortage Subjects</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% shortages.forEach((item) => { %>
+                    <tr>
+                      <td><strong><%= item.student.fullName %></strong><div style="font-size:11.5px;color:var(--text-muted);"><%= item.student.rollNumber %></div></td>
+                      <td><%= item.student.section || 'N/A' %></td>
+                      <td><span class="badge <%= item.overallPercentage < 75 ? 'badge-red' : 'badge-amber' %>"><%= item.overallPercentage.toFixed(1) %>%</span></td>
+                      <td><%= item.belowSubjects.map((s) => s.code + ' (' + s.percentage + '%)').join(', ') || 'Overall' %></td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+          <% } else { %>
+            <div class="empty-state">
+              <strong>No Attendance Shortages</strong>
+              <span>No students currently fall below 75% in published attendance.</span>
+            </div>
+          <% } %>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Recent Certificate Uploads</h3>
+              <div class="card-subtitle">Only Approved &amp; Published PDFs appear to students</div>
+            </div>
+            <a href="/admin/reports" class="btn btn-primary btn-sm">Manage Approvals</a>
+          </div>
+          <% if (recentCertificates.length > 0) { %>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Student</th>
+                    <th>Type</th>
+                    <th>Title</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% recentCertificates.forEach((cert) => { %>
+                    <tr>
+                      <td><%= cert.student ? cert.student.rollNumber : 'N/A' %></td>
+                      <td><span class="code-badge"><%= cert.type %></span></td>
+                      <td><strong><%= cert.title %></strong></td>
+                      <td>
+                        <span class="badge <%= cert.status === 'Approved' ? 'badge-green' : (cert.status === 'Rejected' ? 'badge-red' : 'badge-amber') %>">
+                          <%= cert.status %>
+                        </span>
+                      </td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+          <% } else { %>
+            <div class="empty-state">
+              <strong>No Certificates Uploaded</strong>
+              <span>Upload official Grade Cards, NPTEL, or GATE PDFs in Reports &amp; Approvals.</span>
+            </div>
+          <% } %>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+</body>
+</html>

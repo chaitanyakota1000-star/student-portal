@@ -1,0 +1,120 @@
+<%- include('../partials/head', { title: title }) %>
+<% const p = profile || {}; %>
+<div class="portal-shell">
+  <%- include('../partials/navStudent') %>
+
+  <div class="main-wrapper">
+    <%- include('../partials/topbar', {
+      pageTitle: pageTitle,
+      topSubtitle: p.academicYear || 'Academic Term: Not Available',
+      user: user
+    }) %>
+
+    <main class="page-content">
+      <% if (attendance.hasAttendance) { %>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Attendance Overview</h3>
+                <div class="card-subtitle">Interactive course &amp; overall distribution</div>
+              </div>
+              <button type="button" class="btn btn-sm btn-primary" id="overallChartBtn">Overall (All)</button>
+            </div>
+
+            <div class="chart-wrap">
+              <canvas id="attendancePieChart"></canvas>
+              <div class="chart-center">
+                <span class="chart-center-pct <%= attendance.eligible ? '' : 'danger' %>" id="chartCenterPct"><%= attendance.overallPercentage.toFixed(1) %>%</span>
+                <span class="chart-center-label" id="chartCenterLabel">Overall Present</span>
+              </div>
+            </div>
+
+            <div class="mini-stats-2">
+              <div class="mini-stat-box">
+                <span>Present</span>
+                <strong id="chartPresentVal"><%= attendance.totalPresent %> / <%= attendance.totalClasses %></strong>
+              </div>
+              <div class="mini-stat-box">
+                <span>Absent</span>
+                <strong id="chartAbsentVal"><%= attendance.totalAbsent %> (<%= (100 - attendance.overallPercentage).toFixed(1) %>%)</strong>
+              </div>
+            </div>
+
+            <div class="course-att-list">
+              <% attendance.subjects.forEach((sub) => { %>
+                <button type="button" class="course-att-item" data-course-key="<%= sub.courseId %>">
+                  <div class="course-att-top">
+                    <div>
+                      <div class="course-att-name"><%= sub.code %> • <%= sub.title %></div>
+                      <div class="course-att-fac">Verified • <%= sub.facultyName %></div>
+                    </div>
+                    <div class="course-att-right">
+                      <div class="course-att-nums">
+                        <div class="course-att-pct"><%= sub.percentage.toFixed(1) %>%</div>
+                        <div class="course-att-frac"><%= sub.present %>/<%= sub.total %></div>
+                      </div>
+                      <span class="badge <%= sub.isSafe ? 'badge-green' : 'badge-red' %>"><%= sub.isSafe ? 'Safe' : 'Below 75%' %></span>
+                    </div>
+                  </div>
+                </button>
+              <% }) %>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Session-Wise Attendance Log</h3>
+                <div class="card-subtitle">Published class sessions marked by faculty</div>
+              </div>
+              <span class="badge badge-green"><%= attendance.sessionLogs.length %> Sessions</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Slot</th>
+                    <th>Course</th>
+                    <th>Marked By</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% attendance.sessionLogs.forEach((log) => { %>
+                    <tr>
+                      <td><%= new Date(log.date).toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' }) %></td>
+                      <td><%= log.sessionSlot %></td>
+                      <td><strong><%= log.courseCode %></strong> — <%= log.courseTitle %></td>
+                      <td><%= log.markedByName %></td>
+                      <td>
+                        <span class="badge <%= log.status === 'Absent' ? 'badge-red' : 'badge-green' %>"><%= log.status %></span>
+                      </td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      <% } else { %>
+        <div class="card">
+          <div class="empty-state">
+            <strong>Attendance Data Not Available</strong>
+            <span>No published attendance logs exist yet. Attendance appears only after faculty marks and publishes sessions.</span>
+          </div>
+        </div>
+      <% } %>
+    </main>
+  </div>
+</div>
+
+<% if (attendance.hasAttendance && attendance.chartData) { %>
+<script>
+  window.__ATTENDANCE_CHART_DATA__ = <%- JSON.stringify(attendance.chartData) %>;
+</script>
+<script src="/js/attendanceChart.js" defer></script>
+<% } %>
+</body>
+</html>

@@ -1,0 +1,139 @@
+<%- include('../partials/head', { title: title }) %>
+<%
+  const facName = (faculty && faculty.fullName) ? faculty.fullName : (user && user.fullName) || 'Faculty';
+  const facId = (faculty && faculty.employeeId) ? faculty.employeeId : (user && user.code) || 'FACULTY';
+  const pendingCount = todayLectures.filter((l) => !l.attendanceMarked).length;
+%>
+<div class="portal-shell">
+  <%- include('../partials/navFaculty') %>
+
+  <div class="main-wrapper">
+    <%- include('../partials/topbar', {
+      pageTitle: pageTitle,
+      topSubtitle: faculty && faculty.department ? faculty.department + ' • ' + facId : facId,
+      user: user
+    }) %>
+
+    <main class="page-content">
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Today (<%= todayName %>)</div>
+          <div class="kpi-value-row">
+            <span class="kpi-value"><%= todayLectures.length %></span>
+            <span class="kpi-unit">Lectures</span>
+          </div>
+          <div class="kpi-sub"><%= pendingCount %> pending attendance</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Assigned Courses</div>
+          <div class="kpi-value-row">
+            <span class="kpi-value"><%= assignedCourses.length %></span>
+          </div>
+          <div class="kpi-sub">Active courses</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Assigned Sections</div>
+          <div class="kpi-value-row">
+            <span class="kpi-value"><%= assignedSections.length %></span>
+          </div>
+          <div class="kpi-sub"><%= assignedSections.length > 0 ? assignedSections.join(', ') : 'All Sections' %></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Section Students</div>
+          <div class="kpi-value-row">
+            <span class="kpi-value"><%= studentCount %></span>
+          </div>
+          <div class="kpi-sub">Active student profiles</div>
+        </div>
+      </section>
+
+      <div class="grid-equal-2">
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Today's Lectures &amp; Pending Attendance</h3>
+              <div class="card-subtitle"><%= todayName %> schedule</div>
+            </div>
+            <a href="/faculty/attendance" class="btn btn-primary btn-sm">Mark Attendance</a>
+          </div>
+
+          <% if (todayLectures.length > 0) { %>
+            <div class="course-att-list">
+              <% todayLectures.forEach((lec) => { %>
+                <div class="course-att-item" style="cursor:default;">
+                  <div class="course-att-top">
+                    <div>
+                      <div class="course-att-name"><%= lec.courseTitle %> (<%= lec.section %>)</div>
+                      <div class="course-att-fac"><%= lec.startTime %><%= lec.endTime ? ' - ' + lec.endTime : '' %> <%= lec.room ? '• ' + lec.room : '' %></div>
+                    </div>
+                    <div class="course-att-right">
+                      <% if (lec.attendanceMarked) { %>
+                        <span class="badge badge-green">Marked</span>
+                      <% } else { %>
+                        <span class="badge badge-amber">Pending</span>
+                        <% if (lec.course) { %>
+                          <a href="/faculty/attendance?courseId=<%= lec.course._id %>&section=<%= lec.section %>&sessionSlot=<%= encodeURIComponent(lec.startTime) %>" class="btn btn-primary btn-sm">Mark</a>
+                        <% } %>
+                      <% } %>
+                    </div>
+                  </div>
+                </div>
+              <% }) %>
+            </div>
+          <% } else { %>
+            <div class="empty-state">
+              <strong>No Lectures Scheduled Today</strong>
+              <span>Publish timetable slots under Courses &amp; Schedule to view today's classes here.</span>
+            </div>
+          <% } %>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Recent Attendance Uploads</h3>
+              <div class="card-subtitle">Published attendance controls student visibility</div>
+            </div>
+            <a href="/faculty/courses" class="btn btn-secondary btn-sm">Publish Schedule</a>
+          </div>
+
+          <% if (recentAttendance.length > 0) { %>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Course</th>
+                    <th>Section</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% recentAttendance.forEach((log) => { %>
+                    <tr>
+                      <td><%= new Date(log.date).toLocaleDateString('en-IN') %></td>
+                      <td><strong><%= log.course ? log.course.code : 'Course' %></strong> (<%= log.sessionSlot %>)</td>
+                      <td><%= log.section %></td>
+                      <td>
+                        <span class="badge <%= log.isPublished ? 'badge-green' : 'badge-muted' %>">
+                          <%= log.isPublished ? 'Published' : 'Hidden Draft' %>
+                        </span>
+                      </td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+          <% } else { %>
+            <div class="empty-state">
+              <strong>No Attendance Logs Yet</strong>
+              <span>Use the Attendance page to log and publish student attendance.</span>
+            </div>
+          <% } %>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,65 @@
+<%- include('../partials/head', { title: title }) %>
+<% const p = profile || {}; %>
+<div class="portal-shell">
+  <%- include('../partials/navStudent') %>
+
+  <div class="main-wrapper">
+    <%- include('../partials/topbar', {
+      pageTitle: pageTitle,
+      topSubtitle: p.program || 'Program: Not Available',
+      user: user
+    }) %>
+
+    <main class="page-content">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Published Courses</h3>
+            <div class="card-subtitle">Courses published for your section and semester</div>
+          </div>
+          <% if (courses && courses.length > 0) { %>
+            <span class="badge badge-green"><%= courses.length %> Courses</span>
+          <% } else { %>
+            <span class="badge badge-muted">Not Available</span>
+          <% } %>
+        </div>
+
+        <% if (courses && courses.length > 0) { %>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Code</th>
+                  <th>Course Title</th>
+                  <th>Semester</th>
+                  <th>Credits</th>
+                  <th>Section</th>
+                  <th>Faculty</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% courses.forEach((c) => { %>
+                  <tr>
+                    <td><span class="code-badge"><%= c.code %></span></td>
+                    <td><strong><%= c.title %></strong></td>
+                    <td>Semester <%= c.semester %></td>
+                    <td><%= c.credits %></td>
+                    <td><%= c.section || 'ALL' %></td>
+                    <td><%= (c.faculty && c.faculty.fullName) ? c.faculty.fullName : (c.facultyName || 'Not Assigned') %></td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        <% } else { %>
+          <div class="empty-state">
+            <strong>Courses Not Available</strong>
+            <span>No published courses match your section or semester yet.</span>
+          </div>
+        <% } %>
+      </div>
+    </main>
+  </div>
+</div>
+</body>
+</html>

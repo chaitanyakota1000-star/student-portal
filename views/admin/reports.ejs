@@ -1,0 +1,206 @@
+<%- include('../partials/head', { title: title }) %>
+<div class="portal-shell">
+  <%- include('../partials/navAdmin') %>
+
+  <div class="main-wrapper">
+    <%- include('../partials/topbar', {
+      pageTitle: pageTitle,
+      topSubtitle: 'Attendance shortage reports (< 75%), official certificate uploads, and approvals',
+      user: user
+    }) %>
+
+    <main class="page-content">
+      <% if (flashMessage) { %><div class="alert alert-success"><%= flashMessage %></div><% } %>
+      <% if (errorMessage) { %><div class="alert alert-error"><%= errorMessage %></div><% } %>
+
+      <!-- Upload Official Certificate PDF -->
+      <section class="card" style="margin-bottom: 20px;">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Upload Official Certificate / Grade Card / GATE Scorecard</h3>
+            <div class="card-subtitle">Admin uploads are immediately approved and visible to the student</div>
+          </div>
+        </div>
+        <form action="/admin/certificates" method="POST" enctype="multipart/form-data">
+          <div class="form-grid" style="margin-bottom: 12px;">
+            <div class="form-group">
+              <label>Student *</label>
+              <select name="studentId" class="form-control" required>
+                <option value="">Select student...</option>
+                <% students.forEach((st) => { %>
+                  <option value="<%= st._id %>"><%= st.rollNumber %> — <%= st.fullName %></option>
+                <% }) %>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Credential Type *</label>
+              <select name="type" class="form-control" required>
+                <option value="GRADE_CARD">Official Grade Card</option>
+                <option value="NPTEL">NPTEL Certificate</option>
+                <option value="GATE">GATE Scorecard</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Title *</label>
+              <input type="text" name="title" class="form-control" placeholder="e.g. Official Odd Sem Grade Card" required />
+            </div>
+            <div class="form-group">
+              <label>Subtitle</label>
+              <input type="text" name="subtitle" class="form-control" placeholder="Controller of Examinations" />
+            </div>
+            <div class="form-group">
+              <label>Credential ID</label>
+              <input type="text" name="credentialId" class="form-control" />
+            </div>
+            <div class="form-group">
+              <label>Issuing Authority</label>
+              <input type="text" name="issuingAuthority" class="form-control" />
+            </div>
+            <div class="form-group">
+              <label>Issue Date</label>
+              <input type="text" name="issueDate" class="form-control" placeholder="November 2026" />
+            </div>
+            <div class="form-group">
+              <label>SGPA (if Grade Card)</label>
+              <input type="number" step="0.01" name="sgpa" class="form-control" />
+            </div>
+            <div class="form-group">
+              <label>NPTEL % / Tier</label>
+              <div style="display:flex;gap:6px;">
+                <input type="number" step="0.1" name="nptelScore" class="form-control" placeholder="%" />
+                <input type="text" name="nptelTier" class="form-control" placeholder="Elite + Silver" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label>GATE Score / Rank</label>
+              <div style="display:flex;gap:6px;">
+                <input type="number" name="gateScore" class="form-control" placeholder="Score" />
+                <input type="number" name="gateRank" class="form-control" placeholder="AIR" />
+              </div>
+            </div>
+            <div class="form-group" style="grid-column: span 2;">
+              <label>PDF Document (.pdf, max 5MB) *</label>
+              <input type="file" name="certificateFile" accept="application/pdf,.pdf" class="form-control" required />
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary">Upload &amp; Publish PDF</button>
+        </form>
+      </section>
+
+      <!-- Certificate Approvals -->
+      <section class="card" style="margin-bottom: 20px;">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Certificate Approvals (<%= certificates.length %>)</h3>
+            <div class="card-subtitle">Approve, reject, or inspect uploaded certificates</div>
+          </div>
+        </div>
+        <% if (certificates.length > 0) { %>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Student</th>
+                  <th>Type</th>
+                  <th>Title &amp; Uploader</th>
+                  <th>PDF</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% certificates.forEach((cert) => { %>
+                  <tr>
+                    <td><%= cert.student ? cert.student.rollNumber + ' — ' + cert.student.fullName : 'Unknown' %></td>
+                    <td><span class="code-badge"><%= cert.type %></span></td>
+                    <td>
+                      <strong><%= cert.title %></strong>
+                      <div style="font-size:12px;color:var(--text-muted);">By <%= cert.uploadedByName || 'Faculty' %></div>
+                    </td>
+                    <td>
+                      <% if (cert.filePath) { %>
+                        <a href="/admin/certificates/<%= cert._id %>/download" class="btn btn-secondary btn-sm">Download PDF</a>
+                      <% } else { %>
+                        <span class="badge badge-muted">No File</span>
+                      <% } %>
+                    </td>
+                    <td>
+                      <span class="badge <%= cert.status === 'Approved' ? 'badge-green' : (cert.status === 'Rejected' ? 'badge-red' : 'badge-amber') %>">
+                        <%= cert.status %>
+                      </span>
+                    </td>
+                    <td style="display:flex;gap:6px;flex-wrap:wrap;">
+                      <% if (cert.status !== 'Approved') { %>
+                        <form action="/admin/certificates/<%= cert._id %>/approve" method="POST">
+                          <button type="submit" class="btn btn-success btn-sm">Approve</button>
+                        </form>
+                      <% } %>
+                      <% if (cert.status !== 'Rejected') { %>
+                        <form action="/admin/certificates/<%= cert._id %>/reject" method="POST">
+                          <button type="submit" class="btn btn-secondary btn-sm">Reject</button>
+                        </form>
+                      <% } %>
+                      <form action="/admin/certificates/<%= cert._id %>/delete" method="POST">
+                        <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                      </form>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        <% } else { %>
+          <div class="empty-state"><strong>No Certificates Uploaded Yet</strong></div>
+        <% } %>
+      </section>
+
+      <!-- Shortage Lists -->
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Attendance Shortage List (&lt; 75%)</h3>
+            <div class="card-subtitle">Calculated strictly from published attendance logs</div>
+          </div>
+          <span class="badge <%= shortages.length > 0 ? 'badge-red' : 'badge-green' %>"><%= shortages.length %> Flagged</span>
+        </div>
+        <% if (shortages.length > 0) { %>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Roll No &amp; Name</th>
+                  <th>Section</th>
+                  <th>Overall Attendance</th>
+                  <th>Subjects Below 75%</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% shortages.forEach((item) => { %>
+                  <tr>
+                    <td><span class="code-badge"><%= item.student.rollNumber %></span> <strong><%= item.student.fullName %></strong></td>
+                    <td><%= item.student.section || 'N/A' %></td>
+                    <td>
+                      <span class="badge <%= item.overallPercentage < 75 ? 'badge-red' : 'badge-amber' %>">
+                        <%= item.overallPercentage.toFixed(1) %>% (<%= item.totalPresent %>/<%= item.totalClasses %>)
+                      </span>
+                    </td>
+                    <td>
+                      <%= item.belowSubjects.map((s) => s.code + ' ' + s.title + ': ' + s.percentage + '%').join(' | ') || 'Overall below 75%' %>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        <% } else { %>
+          <div class="empty-state">
+            <strong>No Attendance Shortages</strong>
+            <span>All students with published attendance currently meet the 75% threshold.</span>
+          </div>
+        <% } %>
+      </section>
+    </main>
+  </div>
+</div>
+</body>
+</html>

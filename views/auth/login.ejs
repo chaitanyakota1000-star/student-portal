@@ -1,0 +1,34 @@
+<%- include('../partials/head', { title: title }) %>
+<div class="login-page">
+  <div class="login-card">
+    <div class="login-brand">
+      <div class="brand-mark">A</div>
+      <div>
+        <div class="login-title">Amrita Vishwa Vidyapeetham</div>
+        <div class="login-subtitle">AUMS Academic Portal • Sign In</div>
+      </div>
+    </div>
+
+    <% if (error) { %>
+      <div class="alert alert-error"><%= error %></div>
+    <% } %>
+
+    <form action="/login" method="POST">
+      <div class="form-group" style="margin-bottom: 14px;">
+        <label for="email">Roll Number / Employee ID / Email</label>
+        <input type="text" id="email" name="email" class="form-control" placeholder="e.g. CH.EN.U4CSE23042 or email@university.edu" required autofocus />
+      </div>
+
+      <div class="form-group" style="margin-bottom: 20px;">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" class="form-control" placeholder="Enter your password" required />
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width: 100%; padding: 11px;">
+        Sign In to Portal
+      </button>
+    </form>
+  </div>
+</div>
+</body>
+</html>

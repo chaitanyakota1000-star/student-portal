@@ -1,0 +1,97 @@
+<%- include('../partials/head', { title: title }) %>
+<% const p = profile || {}; %>
+<div class="portal-shell">
+  <%- include('../partials/navStudent') %>
+
+  <div class="main-wrapper">
+    <%- include('../partials/topbar', {
+      pageTitle: pageTitle,
+      topSubtitle: p.academicYear || 'Academic Term: Not Available',
+      user: user
+    }) %>
+
+    <main class="page-content">
+      <% if (gradesSummary.hasGrades) { %>
+        <section class="kpi-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+          <div class="kpi-card">
+            <div class="kpi-label">Latest Published SGPA</div>
+            <div class="kpi-value-row">
+              <span class="kpi-value"><%= gradesSummary.latestSgpa !== null ? gradesSummary.latestSgpa.toFixed(2) : 'Not Available' %></span>
+              <% if (gradesSummary.latestSgpa !== null) { %><span class="kpi-unit">/ 10.0</span><% } %>
+            </div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Cumulative CGPA</div>
+            <div class="kpi-value-row">
+              <span class="kpi-value"><%= gradesSummary.cgpa !== null ? gradesSummary.cgpa.toFixed(2) : 'Not Available' %></span>
+              <% if (gradesSummary.cgpa !== null) { %><span class="kpi-unit">/ 10.0</span><% } %>
+            </div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Earned Credits</div>
+            <div class="kpi-value-row">
+              <span class="kpi-value"><%= gradesSummary.earnedCredits !== null ? gradesSummary.earnedCredits : 'Not Available' %></span>
+              <% if (p.totalRequiredCredits) { %><span class="kpi-unit">/ <%= p.totalRequiredCredits %></span><% } %>
+            </div>
+          </div>
+        </section>
+
+        <% gradesSummary.grades.forEach((g) => { %>
+          <section class="card" style="margin-bottom: 18px;">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Semester <%= g.semester %><%= g.academicYear ? ' • ' + g.academicYear : '' %></h3>
+                <div class="card-subtitle">Published by <%= g.uploadedByName || 'Faculty / Exam Cell' %></div>
+              </div>
+              <div style="display:flex;gap:10px;align-items:center;">
+                <span class="badge badge-green">SGPA: <%= g.sgpa !== null ? Number(g.sgpa).toFixed(2) : 'N/A' %></span>
+                <span class="code-badge"><%= g.earnedCredits %> Credits</span>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Course Code</th>
+                    <th>Course Title</th>
+                    <th>Credits</th>
+                    <th>Grade</th>
+                    <th>Grade Points</th>
+                    <th>Verified By</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% (g.subjects || []).forEach((sub) => { %>
+                    <tr>
+                      <td><span class="code-badge"><%= sub.courseCode %></span></td>
+                      <td><strong><%= sub.courseTitle %></strong></td>
+                      <td><%= sub.credits %></td>
+                      <td><span class="grade-pill"><%= sub.gradeLetter %></span></td>
+                      <td><%= Number(sub.gradePoints).toFixed(1) %></td>
+                      <td><%= sub.verifiedBy || g.uploadedByName || 'Exam Cell' %></td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        <% }) %>
+
+        <% if (gradeCardCert) { %>
+          <div style="text-align: right;">
+            <a href="/student/certificates/<%= gradeCardCert._id %>/download" class="btn btn-primary">Download Official Grade Card PDF</a>
+          </div>
+        <% } %>
+      <% } else { %>
+        <div class="card">
+          <div class="empty-state">
+            <strong>Grades Not Available</strong>
+            <span>No grade records have been published by faculty or administration yet.</span>
+          </div>
+        </div>
+      <% } %>
+    </main>
+  </div>
+</div>
+</body>
+</html>

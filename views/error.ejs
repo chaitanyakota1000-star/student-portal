@@ -1,0 +1,16 @@
+<%- include('partials/head', { title: title }) %>
+<div class="login-page">
+  <div class="login-card" style="text-align: center;">
+    <div class="brand-mark" style="margin: 0 auto 16px;"><%= statusCode || 403 %></div>
+    <h1 class="login-title" style="margin-bottom: 8px;"><%= title %></h1>
+    <p class="login-subtitle" style="margin-bottom: 22px;"><%= message %></p>
+    <%
+      const backUrl = (typeof user !== 'undefined' && user && user.role)
+        ? '/' + user.role + '/dashboard'
+        : '/login';
+    %>
+    <a href="<%= backUrl %>" class="btn btn-primary">Return to Portal</a>
+  </div>
+</div>
+</body>
+</html>

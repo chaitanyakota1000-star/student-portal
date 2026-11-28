@@ -1,0 +1,67 @@
+<%- include('../partials/head', { title: title }) %>
+<% const p = profile || {}; %>
+<div class="portal-shell">
+  <%- include('../partials/navStudent') %>
+
+  <div class="main-wrapper">
+    <%- include('../partials/topbar', {
+      pageTitle: pageTitle,
+      topSubtitle: p.rollNumber || 'Verified Academic Vault',
+      user: user
+    }) %>
+
+    <main class="page-content">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Official Grade Cards, NPTEL &amp; GATE Scorecards</h3>
+            <div class="card-subtitle">Only verified PDFs uploaded and approved by faculty/admin appear here</div>
+          </div>
+          <% if (certificates.length > 0) { %>
+            <span class="badge badge-green"><%= certificates.length %> Published</span>
+          <% } else { %>
+            <span class="badge badge-muted">Not Available</span>
+          <% } %>
+        </div>
+
+        <% if (certificates.length > 0) { %>
+          <div class="grid-3">
+            <% certificates.forEach((cert) => { %>
+              <div class="cert-card">
+                <div>
+                  <div class="cert-top">
+                    <span class="code-badge"><%= cert.type %></span>
+                    <span class="badge badge-green">Approved</span>
+                  </div>
+                  <h4 class="cert-title"><%= cert.title %></h4>
+                  <p class="cert-desc"><%= cert.subtitle || cert.issuingAuthority || 'Verified Credential' %></p>
+                  <div style="margin-top:10px;font-size:12.5px;color:#475569;">
+                    <% if (cert.type === 'NPTEL') { %>
+                      <div>Score: <strong><%= cert.nptelScore != null ? cert.nptelScore + '%' : 'N/A' %></strong> <%= cert.nptelTier ? '(' + cert.nptelTier + ')' : '' %></div>
+                    <% } else if (cert.type === 'GATE') { %>
+                      <div>Score: <strong><%= cert.gateScore != null ? cert.gateScore : 'N/A' %></strong> <%= cert.gateRank != null ? '• AIR ' + cert.gateRank : '' %></div>
+                    <% } else if (cert.type === 'GRADE_CARD') { %>
+                      <div>SGPA: <strong><%= cert.sgpa != null ? Number(cert.sgpa).toFixed(2) : 'N/A' %></strong> <%= cert.totalCredits != null ? '• ' + cert.totalCredits + ' Credits' : '' %></div>
+                    <% } %>
+                    <div>Credential ID: <strong><%= cert.credentialId || 'Not Available' %></strong></div>
+                  </div>
+                  <div class="cert-meta">Uploaded by <%= cert.uploadedByName || 'Admin' %></div>
+                </div>
+                <div class="cert-actions">
+                  <a href="/student/certificates/<%= cert._id %>/download" class="btn btn-primary btn-sm" style="width:100%;">Download Official PDF</a>
+                </div>
+              </div>
+            <% }) %>
+          </div>
+        <% } else { %>
+          <div class="empty-state">
+            <strong>Certificates Not Available</strong>
+            <span>No Grade Cards, NPTEL certificates, or GATE scorecards have been uploaded and approved for your account yet.</span>
+          </div>
+        <% } %>
+      </div>
+    </main>
+  </div>
+</div>
+</body>
+</html>

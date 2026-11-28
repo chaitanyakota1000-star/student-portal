@@ -1,0 +1,178 @@
+<%- include('../partials/head', { title: title }) %>
+<div class="portal-shell">
+  <%- include('../partials/navFaculty') %>
+
+  <div class="main-wrapper">
+    <%- include('../partials/topbar', {
+      pageTitle: pageTitle,
+      topSubtitle: 'View assigned courses and publish weekly class timetable slots',
+      user: user
+    }) %>
+
+    <main class="page-content">
+      <% if (flashMessage) { %><div class="alert alert-success"><%= flashMessage %></div><% } %>
+      <% if (errorMessage) { %><div class="alert alert-error"><%= errorMessage %></div><% } %>
+
+      <section class="card" style="margin-bottom: 20px;">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Assigned Courses</h3>
+            <div class="card-subtitle">Courses mapped to your faculty profile</div>
+          </div>
+        </div>
+        <% if (assignedCourses.length > 0) { %>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Code</th>
+                  <th>Course Title</th>
+                  <th>Semester</th>
+                  <th>Credits</th>
+                  <th>Section</th>
+                  <th>Visibility</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% assignedCourses.forEach((c) => { %>
+                  <tr>
+                    <td><span class="code-badge"><%= c.code %></span></td>
+                    <td><strong><%= c.title %></strong></td>
+                    <td>Sem <%= c.semester %></td>
+                    <td><%= c.credits %></td>
+                    <td><%= c.section || 'ALL' %></td>
+                    <td><span class="badge <%= c.isPublished ? 'badge-green' : 'badge-muted' %>"><%= c.isPublished ? 'Published' : 'Hidden' %></span></td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        <% } else { %>
+          <div class="empty-state">
+            <strong>No Courses Assigned Yet</strong>
+            <span>Administration has not assigned any courses to your profile yet.</span>
+          </div>
+        <% } %>
+      </section>
+
+      <section class="card" style="margin-bottom: 20px;">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Publish Weekly Class &amp; Lab Schedule Slot</h3>
+            <div class="card-subtitle">Students only see timetable slots marked as Published</div>
+          </div>
+        </div>
+        <form action="/faculty/timetable" method="POST">
+          <div class="form-grid" style="margin-bottom: 14px;">
+            <div class="form-group">
+              <label>Section *</label>
+              <input type="text" name="section" class="form-control" placeholder="e.g. CSE-A" required />
+            </div>
+            <div class="form-group">
+              <label>Day of Week *</label>
+              <select name="dayOfWeek" class="form-control" required>
+                <option value="Monday">Monday</option>
+                <option value="Tuesday">Tuesday</option>
+                <option value="Wednesday">Wednesday</option>
+                <option value="Thursday">Thursday</option>
+                <option value="Friday">Friday</option>
+                <option value="Saturday">Saturday</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Start Time *</label>
+              <input type="text" name="startTime" class="form-control" placeholder="09:00 AM" required />
+            </div>
+            <div class="form-group">
+              <label>End Time</label>
+              <input type="text" name="endTime" class="form-control" placeholder="09:50 AM" />
+            </div>
+            <div class="form-group">
+              <label>Course (Optional)</label>
+              <select name="courseId" class="form-control">
+                <option value="">Custom / Select course...</option>
+                <% assignedCourses.forEach((c) => { %>
+                  <option value="<%= c._id %>"><%= c.code %> — <%= c.title %></option>
+                <% }) %>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Lecture / Lab Title *</label>
+              <input type="text" name="courseTitle" class="form-control" placeholder="Data Structures & Algo" required />
+            </div>
+            <div class="form-group">
+              <label>Room / Lab</label>
+              <input type="text" name="room" class="form-control" placeholder="LH 304" />
+            </div>
+            <div class="form-group">
+              <label>Block Info</label>
+              <input type="text" name="blockInfo" class="form-control" placeholder="Academic Block B" />
+            </div>
+            <div class="form-group">
+              <label>Slot Pattern</label>
+              <input type="text" name="slotPattern" class="form-control" placeholder="A1 / B1" />
+            </div>
+          </div>
+          <label class="checkbox-row" style="margin-bottom: 12px;">
+            <input type="checkbox" name="isPublished" value="true" checked />
+            Publish immediately to student timetable
+          </label>
+          <button type="submit" class="btn btn-primary">Add Timetable Slot</button>
+        </form>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Timetable Slots (<%= timetableSlots.length %>)</h3>
+            <div class="card-subtitle">Manage publication status for student timetable</div>
+          </div>
+        </div>
+        <% if (timetableSlots.length > 0) { %>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Section</th>
+                  <th>Day</th>
+                  <th>Time</th>
+                  <th>Subject</th>
+                  <th>Room</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% timetableSlots.forEach((slot) => { %>
+                  <tr>
+                    <td><span class="code-badge"><%= slot.section %></span></td>
+                    <td><%= slot.dayOfWeek %></td>
+                    <td><%= slot.startTime %><%= slot.endTime ? ' - ' + slot.endTime : '' %></td>
+                    <td><strong><%= slot.courseTitle %></strong></td>
+                    <td><%= slot.room || 'N/A' %></td>
+                    <td><span class="badge <%= slot.isPublished ? 'badge-green' : 'badge-muted' %>"><%= slot.isPublished ? 'Published' : 'Unpublished' %></span></td>
+                    <td style="display:flex;gap:8px;">
+                      <form action="/faculty/timetable/<%= slot._id %>/toggle" method="POST">
+                        <button type="submit" class="btn btn-sm <%= slot.isPublished ? 'btn-secondary' : 'btn-success' %>"><%= slot.isPublished ? 'Unpublish' : 'Publish' %></button>
+                      </form>
+                      <form action="/faculty/timetable/<%= slot._id %>/delete" method="POST">
+                        <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                      </form>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        <% } else { %>
+          <div class="empty-state">
+            <strong>No Timetable Slots Created</strong>
+            <span>Create and publish schedule slots above.</span>
+          </div>
+        <% } %>
+      </section>
+    </main>
+  </div>
+</div>
+</body>
+</html>

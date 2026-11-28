@@ -1,0 +1,512 @@
+<%- include('../partials/head', { title: title }) %>
+<%
+  const p = profile || {};
+  const studentName = p.fullName || (user && user.fullName) || 'Not Available';
+  const rollNo = p.rollNumber || (user && user.code) || 'Not Available';
+  const initials = studentName !== 'Not Available'
+    ? studentName.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('')
+    : 'NA';
+  const subParts = [p.year, p.section ? 'Section ' + p.section : null].filter(Boolean).join(' • ');
+  const earnedCredits = gradesSummary.hasGrades && gradesSummary.earnedCredits !== null ? gradesSummary.earnedCredits : null;
+  const reqCredits = p.totalRequiredCredits || null;
+  const creditPct = (earnedCredits !== null && reqCredits) ? Math.min(100, Math.round((earnedCredits / reqCredits) * 100)) : 0;
+%>
+<div class="portal-shell">
+  <%- include('../partials/navStudent') %>
+
+  <div class="main-wrapper">
+    <%- include('../partials/topbar', {
+      pageTitle: pageTitle,
+      topSubtitle: p.academicYear || 'Academic Term: Not Available',
+      user: user
+    }) %>
+
+    <main class="page-content">
+      <!-- Hero Profile Card -->
+      <section class="card hero-card">
+        <div class="hero-left">
+          <div class="hero-avatar"><%= initials %></div>
+          <div>
+            <div class="hero-name-row">
+              <h1 class="hero-name"><%= studentName %></h1>
+              <span class="code-badge"><%= rollNo %></span>
+            </div>
+            <div class="hero-meta-line">
+              <%= p.program || 'Program: Not Available' %> | <%= subParts || 'Year & Section: Not Available' %>
+            </div>
+            <div class="hero-chips">
+              <span class="info-chip">Blood Group: <strong><%= p.bloodGroup || 'Not Available' %></strong></span>
+              <span class="info-chip">Hostel: <strong><%= p.hostel || 'Not Available' %></strong></span>
+            </div>
+          </div>
+        </div>
+        <div>
+          <% if (certByType.GRADE_CARD) { %>
+            <button type="button" class="btn btn-primary open-cert-modal"
+              data-title="<%= certByType.GRADE_CARD.title %>"
+              data-badge="Verified • <%= certByType.GRADE_CARD.uploadedByName || 'Exam Cell Admin' %>"
+              data-student="<%= studentName %>"
+              data-roll="<%= rollNo %>"
+              data-authority="<%= certByType.GRADE_CARD.issuingAuthority || 'Controller of Examinations' %>"
+              data-credid="<%= certByType.GRADE_CARD.credentialId || 'Not Available' %>"
+              data-score="<%= certByType.GRADE_CARD.sgpa != null ? 'SGPA: ' + certByType.GRADE_CARD.sgpa : 'Verified' %>"
+              data-date="<%= certByType.GRADE_CARD.issueDate || 'Not Available' %>"
+              data-download="/student/certificates/<%= certByType.GRADE_CARD._id %>/download">
+              Official Grade Card
+            </button>
+          <% } else { %>
+            <button type="button" class="btn btn-disabled" disabled>Grade Card: Not Available</button>
+          <% } %>
+        </div>
+      </section>
+
+      <!-- 4-Column KPI Row -->
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-label">Published SGPA</span>
+            <span class="kpi-icon green">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+            </span>
+          </div>
+          <div class="kpi-value-row">
+            <% if (gradesSummary.hasGrades && gradesSummary.latestSgpa !== null) { %>
+              <span class="kpi-value"><%= Number(gradesSummary.latestSgpa).toFixed(2) %></span>
+              <span class="kpi-unit">/ 10.0</span>
+            <% } else { %>
+              <span class="kpi-value na">Not Available</span>
+            <% } %>
+          </div>
+          <div class="kpi-sub <%= gradesSummary.hasGrades ? 'ok' : '' %>">
+            <%= gradesSummary.hasGrades ? 'Verified Academic Standing' : 'Awaiting Faculty / Admin Upload' %>
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-label">Published Attendance</span>
+            <span class="kpi-icon <%= attendance.hasAttendance ? (attendance.eligible ? 'green' : 'crimson') : 'slate' %>">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></svg>
+            </span>
+          </div>
+          <div class="kpi-value-row">
+            <% if (attendance.hasAttendance) { %>
+              <span class="kpi-value"><%= attendance.overallPercentage.toFixed(1) %>%</span>
+              <span class="badge <%= attendance.eligible ? 'badge-green' : 'badge-red' %>">
+                <%= attendance.eligible ? 'Eligible' : 'Below 75%' %>
+              </span>
+            <% } else { %>
+              <span class="kpi-value na">Not Available</span>
+            <% } %>
+          </div>
+          <div class="kpi-sub">
+            <%= attendance.hasAttendance ? attendance.totalPresent + ' of ' + attendance.totalClasses + ' published classes' : 'No attendance uploaded yet' %>
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-label">Earned Credits</span>
+            <span class="kpi-icon slate">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+            </span>
+          </div>
+          <div class="kpi-value-row">
+            <% if (earnedCredits !== null) { %>
+              <span class="kpi-value"><%= earnedCredits %></span>
+              <% if (reqCredits) { %><span class="kpi-unit">/ <%= reqCredits %></span><% } %>
+            <% } else { %>
+              <span class="kpi-value na">Not Available</span>
+            <% } %>
+          </div>
+          <% if (earnedCredits !== null && reqCredits) { %>
+            <div class="progress-track"><div class="progress-fill" style="width: <%= creditPct %>%"></div></div>
+          <% } else { %>
+            <div class="kpi-sub">Awaiting published grades</div>
+          <% } %>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-label">Published Credentials</span>
+            <span class="kpi-icon crimson">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>
+            </span>
+          </div>
+          <div class="kpi-value-row">
+            <% if (certificates.length > 0) { %>
+              <span class="kpi-value" style="font-size: 22px;"><%= publishedCredCount %> of 3 Available</span>
+            <% } else { %>
+              <span class="kpi-value na">Not Available</span>
+            <% } %>
+          </div>
+          <div class="kpi-sub">
+            <% if (certificates.length > 0) { %>
+              <%= certificates.map((c) => c.type).filter((v, i, a) => a.indexOf(v) === i).join(', ') %> Verified
+            <% } else { %>
+              Awaiting Faculty / Admin upload
+            <% } %>
+          </div>
+        </div>
+      </section>
+
+      <!-- Mid 2-Column Section: Attendance Pie Chart + Semester Grades -->
+      <section class="grid-2">
+        <!-- Attendance Card -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Attendance Percentage</h3>
+              <div class="card-subtitle">Subject-wise attendance breakdown</div>
+            </div>
+            <% if (attendance.hasAttendance) { %>
+              <button type="button" class="btn btn-sm btn-primary" id="overallChartBtn">Overall (All)</button>
+            <% } else { %>
+              <span class="badge badge-muted">Not Available</span>
+            <% } %>
+          </div>
+
+          <% if (attendance.hasAttendance) { %>
+            <div class="chart-wrap">
+              <canvas id="attendancePieChart"></canvas>
+              <div class="chart-center">
+                <span class="chart-center-pct <%= attendance.eligible ? '' : 'danger' %>" id="chartCenterPct"><%= attendance.overallPercentage.toFixed(1) %>%</span>
+                <span class="chart-center-label" id="chartCenterLabel">Overall Present</span>
+              </div>
+            </div>
+
+            <div class="mini-stats-2">
+              <div class="mini-stat-box">
+                <span><span class="status-dot" style="background:#10b981;"></span> Present</span>
+                <strong id="chartPresentVal"><%= attendance.totalPresent %> / <%= attendance.totalClasses %></strong>
+              </div>
+              <div class="mini-stat-box">
+                <span><span class="status-dot" style="background:#ef4444;"></span> Absent</span>
+                <strong id="chartAbsentVal"><%= attendance.totalAbsent %> (<%= (100 - attendance.overallPercentage).toFixed(1) %>%)</strong>
+              </div>
+            </div>
+
+            <div class="course-list-header">
+              <span>VERIFIED COURSE ATTENDANCE</span>
+              <span>MIN REQ: 75%</span>
+            </div>
+
+            <div class="course-att-list">
+              <% attendance.subjects.forEach((sub) => { %>
+                <button type="button" class="course-att-item" data-course-key="<%= sub.courseId %>">
+                  <div class="course-att-top">
+                    <div>
+                      <div class="course-att-name"><%= sub.title %></div>
+                      <div class="course-att-fac">Verified • <%= sub.facultyName %></div>
+                    </div>
+                    <div class="course-att-right">
+                      <div class="course-att-nums">
+                        <div class="course-att-pct"><%= sub.percentage.toFixed(1) %>%</div>
+                        <div class="course-att-frac"><%= sub.present %>/<%= sub.total %></div>
+                      </div>
+                      <span class="badge <%= sub.isSafe ? 'badge-green' : 'badge-red' %>">
+                        <%= sub.isSafe ? 'Safe' : 'Below 75%' %>
+                      </span>
+                    </div>
+                  </div>
+                  <div class="progress-track">
+                    <div class="progress-fill <%= sub.isSafe ? 'green' : 'red' %>" style="width: <%= sub.percentage %>%"></div>
+                  </div>
+                </button>
+              <% }) %>
+            </div>
+          <% } else { %>
+            <div class="empty-state">
+              <strong>Attendance Not Available</strong>
+              <span>Attendance will appear here once faculty logs and publishes class sessions.</span>
+            </div>
+          <% } %>
+        </div>
+
+        <!-- Semester Grades Card -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Semester Grades &amp; Credit Summary</h3>
+              <div class="card-subtitle">Official course grades and credit distribution</div>
+            </div>
+            <% if (gradesSummary.hasGrades) { %>
+              <div class="sem-switcher" id="semSwitcher">
+                <% gradesSummary.grades.forEach((g, idx) => { %>
+                  <button type="button" class="sem-tab <%= idx === 0 ? 'active' : '' %>" data-sem-tab="<%= idx %>">
+                    <%= g.academicYear ? g.academicYear : 'Semester ' + g.semester %> (<%= g.earnedCredits %> Credits)
+                  </button>
+                <% }) %>
+              </div>
+            <% } else { %>
+              <span class="badge badge-muted">Not Available</span>
+            <% } %>
+          </div>
+
+          <% if (gradesSummary.hasGrades) { %>
+            <% gradesSummary.grades.forEach((g, idx) => { %>
+              <div class="sem-panel" data-sem-panel="<%= idx %>" style="<%= idx === 0 ? '' : 'display:none;' %>">
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Course Code &amp; Title</th>
+                        <th>Credits</th>
+                        <th>Grade</th>
+                        <th>Points</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <% if (g.subjects && g.subjects.length > 0) { %>
+                        <% g.subjects.forEach((sub) => { %>
+                          <tr>
+                            <td>
+                              <div style="font-weight:700;"><%= sub.courseTitle %></div>
+                              <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">
+                                <%= sub.courseCode %>
+                                <span class="verified-chip">Verified • <%= sub.verifiedBy || g.uploadedByName || 'Faculty' %></span>
+                              </div>
+                            </td>
+                            <td><%= sub.credits %></td>
+                            <td><span class="grade-pill"><%= sub.gradeLetter %></span></td>
+                            <td><strong><%= Number(sub.gradePoints).toFixed(1) %></strong></td>
+                          </tr>
+                        <% }) %>
+                      <% } else { %>
+                        <tr>
+                          <td colspan="4" style="text-align:center;color:var(--text-muted);">Subject grades not available for this semester.</td>
+                        </tr>
+                      <% } %>
+                    </tbody>
+                  </table>
+                </div>
+
+                <div class="grade-summary-bar">
+                  <div class="grade-metrics">
+                    <div>
+                      <div class="grade-metric-label">Published Credits</div>
+                      <div class="grade-metric-val"><%= g.earnedCredits %> Credits</div>
+                    </div>
+                    <div>
+                      <div class="grade-metric-label">Cumulative CGPA</div>
+                      <div class="grade-metric-val"><%= gradesSummary.cgpa !== null ? gradesSummary.cgpa.toFixed(2) + ' / 10.0' : 'Not Available' %></div>
+                    </div>
+                    <div>
+                      <div class="grade-metric-label">Term SGPA</div>
+                      <div class="grade-metric-val green"><%= g.sgpa !== null ? Number(g.sgpa).toFixed(2) + ' / 10.0' : 'Not Available' %></div>
+                    </div>
+                  </div>
+                  <a href="/student/grades" class="btn btn-secondary">View Grade Sheet</a>
+                </div>
+              </div>
+            <% }) %>
+          <% } else { %>
+            <div class="empty-state">
+              <strong>Grades Not Available</strong>
+              <span>Semester grades, SGPA, and CGPA will appear once uploaded and published by faculty or admin.</span>
+            </div>
+          <% } %>
+        </div>
+      </section>
+
+      <!-- Academic Certificates & Milestones -->
+      <section class="card" style="margin-bottom: 20px;">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Academic Certificates &amp; Milestones</h3>
+            <div class="card-subtitle">Official certifications, grade cards, and exam verifications</div>
+          </div>
+          <% if (certificates.length > 0) { %>
+            <span class="badge badge-green"><%= publishedCredCount %> of 3 Credentials Published</span>
+          <% } else { %>
+            <span class="badge badge-muted">Not Available</span>
+          <% } %>
+        </div>
+
+        <div class="grid-3">
+          <% const slots = [
+            { key: 'NPTEL', label: 'NPTEL Certification', iconClass: 'nptel', scoreText: (c) => (c.nptelTier || '') + (c.nptelScore != null ? ' (' + c.nptelScore + '%)' : '') },
+            { key: 'GRADE_CARD', label: 'Official Grade Card', iconClass: 'gradecard', scoreText: (c) => c.sgpa != null ? 'SGPA ' + Number(c.sgpa).toFixed(2) : 'Verified' },
+            { key: 'GATE', label: 'GATE Scorecard', iconClass: 'gate', scoreText: (c) => c.gateScore != null ? 'Score ' + c.gateScore + (c.gateRank != null ? ' • AIR ' + c.gateRank : '') : 'Verified' }
+          ]; %>
+
+          <% slots.forEach((slot) => { const cert = certByType[slot.key]; %>
+            <% if (cert) { %>
+              <div class="cert-card">
+                <div>
+                  <div class="cert-top">
+                    <span class="cert-icon <%= slot.iconClass %>">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>
+                    </span>
+                    <span class="badge badge-green"><%= slot.scoreText(cert).trim() || 'Verified' %></span>
+                  </div>
+                  <h4 class="cert-title"><%= cert.title %></h4>
+                  <p class="cert-desc"><%= cert.subtitle || cert.issuingAuthority || slot.label %></p>
+                  <div class="cert-meta">Verified • <%= cert.uploadedByName || 'Faculty / Admin' %></div>
+                </div>
+                <div class="cert-actions">
+                  <button type="button" class="btn btn-secondary btn-sm open-cert-modal" style="flex:1;"
+                    data-title="<%= cert.title %>"
+                    data-badge="Verified • <%= cert.uploadedByName || 'Admin' %>"
+                    data-student="<%= studentName %>"
+                    data-roll="<%= rollNo %>"
+                    data-authority="<%= cert.issuingAuthority || 'Official Authority' %>"
+                    data-credid="<%= cert.credentialId || 'Not Available' %>"
+                    data-score="<%= slot.scoreText(cert).trim() || 'Verified' %>"
+                    data-date="<%= cert.issueDate || 'Not Available' %>"
+                    data-download="/student/certificates/<%= cert._id %>/download">
+                    View Credential
+                  </button>
+                  <a href="/student/certificates/<%= cert._id %>/download" class="btn btn-primary btn-sm">PDF</a>
+                </div>
+              </div>
+            <% } else { %>
+              <div class="cert-card locked">
+                <div>
+                  <div class="cert-top">
+                    <span class="cert-icon gate">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                    </span>
+                    <span class="badge badge-muted">Not Available</span>
+                  </div>
+                  <h4 class="cert-title"><%= slot.label %></h4>
+                  <p class="cert-desc">Hidden from Student View until verified and uploaded by authorized FACULTY or ADMIN.</p>
+                </div>
+                <div class="cert-actions" style="justify-content: space-between; font-size: 12px; color: var(--text-muted);">
+                  <span>Awaiting Official Upload</span>
+                  <span style="font-weight:700;">LOCKED</span>
+                </div>
+              </div>
+            <% } %>
+          <% }) %>
+        </div>
+      </section>
+
+      <!-- Weekly Class & Laboratory Schedule (ONLY rendered when published by Faculty/Admin) -->
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title"><%= p.section ? p.section + ' Weekly Class & Laboratory Schedule' : 'Weekly Class & Laboratory Schedule' %></h3>
+            <div class="card-subtitle">
+              <%= timetable.hasTimetable ? (timetable.blockInfo || 'Published Faculty & Admin Timetable') : 'Published section timetable' %>
+            </div>
+          </div>
+          <% if (timetable.hasTimetable) { %>
+            <span class="code-badge"><%= timetable.slotPattern ? 'Slot Pattern: ' + timetable.slotPattern : 'Published' %></span>
+          <% } else { %>
+            <span class="badge badge-muted">Not Available</span>
+          <% } %>
+        </div>
+
+        <% if (timetable.hasTimetable) { %>
+          <div class="timetable-grid <%= timetable.days.length === 6 ? 'six-days' : '' %>">
+            <% timetable.days.forEach((d) => { %>
+              <div class="day-col">
+                <div class="day-title"><%= d.day %></div>
+                <% if (d.slots.length > 0) { %>
+                  <% d.slots.forEach((slot) => { %>
+                    <div class="slot-box">
+                      <div class="slot-time"><%= slot.startTime %><%= slot.endTime ? ' - ' + slot.endTime : '' %></div>
+                      <div class="slot-subject"><%= slot.courseTitle %></div>
+                      <% if (slot.room || slot.facultyName) { %>
+                        <div class="slot-meta"><%= [slot.room, slot.facultyName].filter(Boolean).join(' • ') %></div>
+                      <% } %>
+                    </div>
+                  <% }) %>
+                <% } else { %>
+                  <div class="slot-box" style="color:var(--text-muted);font-size:12px;">No scheduled sessions</div>
+                <% } %>
+              </div>
+            <% }) %>
+          </div>
+        <% } else { %>
+          <div class="empty-state">
+            <strong>Class Schedule Not Available</strong>
+            <span>No timetable has been published by faculty or admin for your section yet.</span>
+          </div>
+        <% } %>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- Credential Modal -->
+<div class="modal-backdrop" id="credentialModal">
+  <div class="modal-card">
+    <div style="margin-bottom: 12px;">
+      <span class="badge badge-green" id="modalBadge">Verified</span>
+    </div>
+    <h3 style="font-size: 20px; font-weight: 800;" id="modalTitle">Credential</h3>
+    <p style="font-size: 13.5px; color: var(--text-muted); margin-top: 4px;">
+      Awarded to <strong id="modalStudent"></strong> (<span id="modalRoll"></span>)
+    </p>
+
+    <div class="modal-meta-box">
+      <div>
+        <div class="grade-metric-label">Issuing Authority</div>
+        <div style="font-size:13.5px;font-weight:600;margin-top:3px;" id="modalAuthority"></div>
+      </div>
+      <div>
+        <div class="grade-metric-label">Credential ID</div>
+        <div style="font-size:13.5px;font-weight:700;color:var(--crimson);margin-top:3px;" id="modalCredId"></div>
+      </div>
+      <div>
+        <div class="grade-metric-label">Score / Status</div>
+        <div style="font-size:13.5px;font-weight:700;color:var(--emerald-text);margin-top:3px;" id="modalScore"></div>
+      </div>
+      <div>
+        <div class="grade-metric-label">Issue Date</div>
+        <div style="font-size:13.5px;font-weight:600;margin-top:3px;" id="modalDate"></div>
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button type="button" class="btn btn-secondary" id="closeCertModal">Close</button>
+      <a href="#" class="btn btn-primary" id="modalDownloadLink">Download PDF</a>
+    </div>
+  </div>
+</div>
+
+<% if (attendance.hasAttendance && attendance.chartData) { %>
+<script>
+  window.__ATTENDANCE_CHART_DATA__ = <%- JSON.stringify(attendance.chartData) %>;
+</script>
+<script src="/js/attendanceChart.js" defer></script>
+<% } %>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const tabs = document.querySelectorAll('[data-sem-tab]');
+    const panels = document.querySelectorAll('[data-sem-panel]');
+    tabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const idx = tab.getAttribute('data-sem-tab');
+        tabs.forEach((t) => t.classList.toggle('active', t === tab));
+        panels.forEach((p) => {
+          p.style.display = p.getAttribute('data-sem-panel') === idx ? '' : 'none';
+        });
+      });
+    });
+
+    const modal = document.getElementById('credentialModal');
+    const closeBtn = document.getElementById('closeCertModal');
+    document.querySelectorAll('.open-cert-modal').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.getElementById('modalTitle').textContent = btn.dataset.title;
+        document.getElementById('modalBadge').textContent = btn.dataset.badge;
+        document.getElementById('modalStudent').textContent = btn.dataset.student;
+        document.getElementById('modalRoll').textContent = btn.dataset.roll;
+        document.getElementById('modalAuthority').textContent = btn.dataset.authority;
+        document.getElementById('modalCredId').textContent = btn.dataset.credid;
+        document.getElementById('modalScore').textContent = btn.dataset.score;
+        document.getElementById('modalDate').textContent = btn.dataset.date;
+        document.getElementById('modalDownloadLink').href = btn.dataset.download;
+        modal.classList.add('open');
+      });
+    });
+    if (closeBtn) closeBtn.addEventListener('click', () => modal.classList.remove('open'));
+    if (modal) modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('open'); });
+  });
+</script>
+</body>
+</html>

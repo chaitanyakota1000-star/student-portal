@@ -1,0 +1,35 @@
+<%
+  const topName = (user && user.fullName) ? user.fullName : 'User';
+  const topInitials = topName
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0].toUpperCase())
+    .join('') || 'U';
+  const subText = (typeof topSubtitle !== 'undefined' && topSubtitle)
+    ? topSubtitle
+    : 'University Academic Portal';
+%>
+<header class="topbar">
+  <div class="topbar-left">
+    <button type="button" class="menu-toggle" id="menuToggle" aria-label="Toggle Menu">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+    </button>
+    <div>
+      <h2 class="topbar-title"><%= pageTitle %></h2>
+      <div class="topbar-subtitle"><%= subText %></div>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <div class="user-pill">
+      <div class="user-pill-avatar"><%= topInitials %></div>
+      <div>
+        <div class="user-pill-name"><%= topName %></div>
+        <div class="user-pill-status"><span class="status-dot"></span> Signed In</div>
+      </div>
+    </div>
+    <form action="/logout" method="POST">
+      <button type="submit" class="btn-logout">Logout</button>
+    </form>
+  </div>
+</header>

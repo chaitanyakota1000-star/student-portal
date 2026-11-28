@@ -1,0 +1,64 @@
+<%- include('../partials/head', { title: title }) %>
+<% const p = profile || {}; %>
+<div class="portal-shell">
+  <%- include('../partials/navStudent') %>
+
+  <div class="main-wrapper">
+    <%- include('../partials/topbar', {
+      pageTitle: pageTitle,
+      topSubtitle: p.section ? 'Section ' + p.section + (p.academicYear ? ' • ' + p.academicYear : '') : 'Section: Not Available',
+      user: user
+    }) %>
+
+    <main class="page-content">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title"><%= p.section ? p.section + ' Weekly Class & Laboratory Schedule' : 'Weekly Class & Laboratory Schedule' %></h3>
+            <div class="card-subtitle">
+              <%= timetable.hasTimetable ? (timetable.blockInfo || 'Published Class Schedule') : 'Only schedules published by faculty or admin appear here' %>
+            </div>
+          </div>
+          <% if (timetable.hasTimetable) { %>
+            <span class="code-badge"><%= timetable.slotPattern ? 'Slot Pattern: ' + timetable.slotPattern : 'Published' %></span>
+          <% } else { %>
+            <span class="badge badge-muted">Not Available</span>
+          <% } %>
+        </div>
+
+        <% if (timetable.hasTimetable) { %>
+          <div class="timetable-grid <%= timetable.days.length === 6 ? 'six-days' : '' %>">
+            <% timetable.days.forEach((d) => { %>
+              <div class="day-col">
+                <div class="day-title"><%= d.day %></div>
+                <% if (d.slots.length > 0) { %>
+                  <% d.slots.forEach((slot) => { %>
+                    <div class="slot-box">
+                      <div class="slot-time"><%= slot.startTime %><%= slot.endTime ? ' - ' + slot.endTime : '' %></div>
+                      <div class="slot-subject"><%= slot.courseTitle %></div>
+                      <% if (slot.courseCode) { %>
+                        <div class="slot-meta"><%= slot.courseCode %></div>
+                      <% } %>
+                      <% if (slot.room || slot.facultyName) { %>
+                        <div class="slot-meta"><%= [slot.room, slot.facultyName].filter(Boolean).join(' • ') %></div>
+                      <% } %>
+                    </div>
+                  <% }) %>
+                <% } else { %>
+                  <div class="slot-box" style="color:var(--text-muted);font-size:12px;">No scheduled sessions</div>
+                <% } %>
+              </div>
+            <% }) %>
+          </div>
+        <% } else { %>
+          <div class="empty-state">
+            <strong>Timetable Not Available</strong>
+            <span>Faculty or administration has not published a weekly timetable for your section yet.</span>
+          </div>
+        <% } %>
+      </div>
+    </main>
+  </div>
+</div>
+</body>
+</html>

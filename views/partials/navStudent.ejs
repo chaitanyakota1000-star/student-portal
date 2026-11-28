@@ -1,0 +1,86 @@
+<%
+  const displayName = (user && user.fullName) ? user.fullName : 'Student';
+  const displayCode = (user && user.code) ? user.code : 'STUDENT';
+  const initials = displayName
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0].toUpperCase())
+    .join('') || 'ST';
+  const hasAtt = typeof attendance !== 'undefined' && attendance && attendance.hasAttendance;
+  const attPct = hasAtt ? attendance.overallPercentage.toFixed(1) + '%' : null;
+  const attSafe = hasAtt ? attendance.eligible : true;
+%>
+<div class="drawer-backdrop" id="drawerBackdrop"></div>
+<aside class="sidebar" id="portalSidebar">
+  <div class="sidebar-top">
+    <div class="brand-block">
+      <div class="brand-mark">A</div>
+      <div>
+        <div class="brand-title">Amrita Vishwa Vidyapeetham</div>
+        <div class="brand-sub-row">
+          <span class="brand-sub">Student Portal</span>
+          <span class="role-chip">Student</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="nav-section-label">Portal Navigation</div>
+    <nav class="nav-list">
+      <a href="/student/dashboard" class="nav-link <%= activeNav === 'dashboard' ? 'active' : '' %>">
+        <span class="nav-link-left">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+          Dashboard
+        </span>
+      </a>
+      <a href="/student/attendance" class="nav-link <%= activeNav === 'attendance' ? 'active' : '' %>">
+        <span class="nav-link-left">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+          Attendance
+        </span>
+        <% if (attPct) { %>
+          <span class="nav-pill <%= attSafe ? '' : 'warn' %>"><%= attPct %></span>
+        <% } else { %>
+          <span class="nav-pill muted">N/A</span>
+        <% } %>
+      </a>
+      <a href="/student/grades" class="nav-link <%= activeNav === 'grades' ? 'active' : '' %>">
+        <span class="nav-link-left">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+          Semester Grades
+        </span>
+      </a>
+      <a href="/student/courses" class="nav-link <%= activeNav === 'courses' ? 'active' : '' %>">
+        <span class="nav-link-left">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          Courses
+        </span>
+      </a>
+      <a href="/student/certificates" class="nav-link <%= activeNav === 'certificates' ? 'active' : '' %>">
+        <span class="nav-link-left">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>
+          Certificates
+        </span>
+      </a>
+      <a href="/student/timetable" class="nav-link <%= activeNav === 'timetable' ? 'active' : '' %>">
+        <span class="nav-link-left">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          Class Schedule
+        </span>
+      </a>
+    </nav>
+  </div>
+
+  <div class="sidebar-footer">
+    <div class="sidebar-user-card">
+      <div class="avatar-sm"><%= initials %></div>
+      <div>
+        <div class="sidebar-user-name"><%= displayName %></div>
+        <div class="sidebar-user-code"><%= displayCode %></div>
+      </div>
+    </div>
+    <form action="/logout" method="POST">
+      <button type="submit" class="sidebar-signout-btn">Sign Out</button>
+    </form>
+  </div>
+</aside>

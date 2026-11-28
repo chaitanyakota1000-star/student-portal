@@ -1,0 +1,255 @@
+<%- include('../partials/head', { title: title }) %>
+<div class="portal-shell">
+  <%- include('../partials/navAdmin') %>
+
+  <div class="main-wrapper">
+    <%- include('../partials/topbar', {
+      pageTitle: pageTitle,
+      topSubtitle: 'Create, edit, delete students and publish semester grades',
+      user: user
+    }) %>
+
+    <main class="page-content">
+      <% if (flashMessage) { %><div class="alert alert-success"><%= flashMessage %></div><% } %>
+      <% if (errorMessage) { %><div class="alert alert-error"><%= errorMessage %></div><% } %>
+
+      <div class="grid-equal-2">
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Add New Student</h3>
+              <div class="card-subtitle">Creates student account and academic profile</div>
+            </div>
+          </div>
+          <form action="/admin/students" method="POST">
+            <div class="form-grid-2" style="margin-bottom: 12px;">
+              <div class="form-group">
+                <label>Full Name *</label>
+                <input type="text" name="fullName" class="form-control" required />
+              </div>
+              <div class="form-group">
+                <label>Roll Number *</label>
+                <input type="text" name="rollNumber" class="form-control" placeholder="CH.EN.U4CSE23042" required />
+              </div>
+              <div class="form-group">
+                <label>Email *</label>
+                <input type="email" name="email" class="form-control" required />
+              </div>
+              <div class="form-group">
+                <label>Password *</label>
+                <input type="password" name="password" class="form-control" required />
+              </div>
+              <div class="form-group">
+                <label>Program</label>
+                <input type="text" name="program" class="form-control" placeholder="B.Tech CSE" />
+              </div>
+              <div class="form-group">
+                <label>Year</label>
+                <input type="text" name="year" class="form-control" placeholder="2nd Year" />
+              </div>
+              <div class="form-group">
+                <label>Semester</label>
+                <input type="number" name="semester" min="1" max="12" class="form-control" />
+              </div>
+              <div class="form-group">
+                <label>Section</label>
+                <input type="text" name="section" class="form-control" placeholder="CSE-A" />
+              </div>
+              <div class="form-group">
+                <label>Blood Group</label>
+                <input type="text" name="bloodGroup" class="form-control" />
+              </div>
+              <div class="form-group">
+                <label>Hostel</label>
+                <input type="text" name="hostel" class="form-control" />
+              </div>
+              <div class="form-group">
+                <label>Academic Year</label>
+                <input type="text" name="academicYear" class="form-control" placeholder="2026-27 Odd Sem" />
+              </div>
+              <div class="form-group">
+                <label>Required Credits</label>
+                <input type="number" name="totalRequiredCredits" class="form-control" placeholder="160" />
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Create Student</button>
+          </form>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Upload &amp; Publish Semester Grade</h3>
+              <div class="card-subtitle">Adds or updates subject grade and computes SGPA/CGPA</div>
+            </div>
+          </div>
+          <form action="/admin/grades" method="POST">
+            <div class="form-grid-2" style="margin-bottom: 12px;">
+              <div class="form-group">
+                <label>Student *</label>
+                <select name="studentId" class="form-control" required>
+                  <option value="">Select student...</option>
+                  <% students.forEach((st) => { %>
+                    <option value="<%= st._id %>"><%= st.rollNumber %> — <%= st.fullName %></option>
+                  <% }) %>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Semester *</label>
+                <input type="number" name="semester" min="1" max="12" class="form-control" required />
+              </div>
+              <div class="form-group">
+                <label>Academic Year</label>
+                <input type="text" name="academicYear" class="form-control" placeholder="2026-27 Odd Sem" />
+              </div>
+              <div class="form-group">
+                <label>Course Code *</label>
+                <input type="text" name="courseCode" class="form-control" placeholder="23CSE201" required />
+              </div>
+              <div class="form-group">
+                <label>Course Title *</label>
+                <input type="text" name="courseTitle" class="form-control" required />
+              </div>
+              <div class="form-group">
+                <label>Credits *</label>
+                <input type="number" name="credits" min="1" step="0.5" class="form-control" required />
+              </div>
+              <div class="form-group">
+                <label>Grade Letter *</label>
+                <input type="text" name="gradeLetter" class="form-control" placeholder="O, A+, A" required />
+              </div>
+              <div class="form-group">
+                <label>Grade Points (0-10) *</label>
+                <input type="number" name="gradePoints" min="0" max="10" step="0.1" class="form-control" required />
+              </div>
+            </div>
+            <label class="checkbox-row" style="margin-bottom: 12px;">
+              <input type="checkbox" name="isPublished" value="true" checked />
+              Publish grade record to student view
+            </label>
+            <button type="submit" class="btn btn-primary">Save &amp; Publish Grade</button>
+          </form>
+        </section>
+      </div>
+
+      <section class="card" style="margin-bottom: 20px;">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">All Students (<%= students.length %>)</h3>
+            <div class="card-subtitle">Edit student details or delete records</div>
+          </div>
+        </div>
+        <% if (students.length > 0) { %>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Roll No &amp; Name</th>
+                  <th>Academic Info</th>
+                  <th>Personal Info</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% students.forEach((st) => { %>
+                  <tr>
+                    <td>
+                      <span class="code-badge"><%= st.rollNumber %></span>
+                      <strong style="display:block;margin-top:4px;"><%= st.fullName %></strong>
+                      <div style="font-size:12px;color:var(--text-muted);"><%= st.user ? st.user.email : '' %></div>
+                    </td>
+                    <td>
+                      <div><%= st.program || 'Not Available' %></div>
+                      <div style="font-size:12px;color:var(--text-muted);">Sec: <%= st.section || 'N/A' %> • Sem: <%= st.semester || 'N/A' %> • <%= st.year || 'N/A' %></div>
+                    </td>
+                    <td>
+                      <div>Blood: <%= st.bloodGroup || 'Not Available' %></div>
+                      <div style="font-size:12px;color:var(--text-muted);">Hostel: <%= st.hostel || 'Not Available' %></div>
+                    </td>
+                    <td>
+                      <details style="margin-bottom:6px;">
+                        <summary class="btn btn-secondary btn-sm" style="display:inline-flex;">Edit</summary>
+                        <form action="/admin/students/<%= st._id %>/update" method="POST" style="margin-top:8px;display:grid;gap:6px;min-width:220px;">
+                          <input type="text" name="fullName" class="form-control" value="<%= st.fullName %>" required />
+                          <input type="text" name="rollNumber" class="form-control" value="<%= st.rollNumber %>" required />
+                          <input type="email" name="email" class="form-control" value="<%= st.user ? st.user.email : '' %>" />
+                          <input type="text" name="program" class="form-control" value="<%= st.program || '' %>" placeholder="Program" />
+                          <input type="text" name="year" class="form-control" value="<%= st.year || '' %>" placeholder="Year" />
+                          <input type="number" name="semester" class="form-control" value="<%= st.semester || '' %>" placeholder="Semester" />
+                          <input type="text" name="section" class="form-control" value="<%= st.section || '' %>" placeholder="Section" />
+                          <input type="text" name="bloodGroup" class="form-control" value="<%= st.bloodGroup || '' %>" placeholder="Blood Group" />
+                          <input type="text" name="hostel" class="form-control" value="<%= st.hostel || '' %>" placeholder="Hostel" />
+                          <input type="text" name="academicYear" class="form-control" value="<%= st.academicYear || '' %>" placeholder="Academic Year" />
+                          <input type="number" name="totalRequiredCredits" class="form-control" value="<%= st.totalRequiredCredits || '' %>" placeholder="Required Credits" />
+                          <button type="submit" class="btn btn-primary btn-sm">Save Changes</button>
+                        </form>
+                      </details>
+                      <form action="/admin/students/<%= st._id %>/delete" method="POST" onsubmit="return confirm('Delete this student permanently?');">
+                        <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                      </form>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        <% } else { %>
+          <div class="empty-state">
+            <strong>No Students Registered</strong>
+            <span>Create a student record above.</span>
+          </div>
+        <% } %>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Uploaded Grade Records (<%= grades.length %>)</h3>
+            <div class="card-subtitle">Toggle whether semester grades are visible to students</div>
+          </div>
+        </div>
+        <% if (grades.length > 0) { %>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Student</th>
+                  <th>Semester</th>
+                  <th>Subjects</th>
+                  <th>SGPA / CGPA</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% grades.forEach((g) => {
+                  const st = students.find((s) => s._id.toString() === g.student.toString());
+                %>
+                  <tr>
+                    <td><%= st ? st.rollNumber + ' — ' + st.fullName : 'Student' %></td>
+                    <td>Sem <%= g.semester %> <%= g.academicYear ? '(' + g.academicYear + ')' : '' %></td>
+                    <td><%= (g.subjects || []).length %> subjects (<%= g.earnedCredits %> credits)</td>
+                    <td>SGPA: <strong><%= g.sgpa !== null ? Number(g.sgpa).toFixed(2) : 'N/A' %></strong> • CGPA: <strong><%= g.cgpa !== null ? Number(g.cgpa).toFixed(2) : 'N/A' %></strong></td>
+                    <td><span class="badge <%= g.isPublished ? 'badge-green' : 'badge-muted' %>"><%= g.isPublished ? 'Published' : 'Hidden' %></span></td>
+                    <td>
+                      <form action="/admin/grades/<%= g._id %>/toggle" method="POST">
+                        <button type="submit" class="btn btn-sm <%= g.isPublished ? 'btn-danger' : 'btn-success' %>"><%= g.isPublished ? 'Unpublish' : 'Publish' %></button>
+                      </form>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        <% } else { %>
+          <div class="empty-state">
+            <strong>No Grade Records Uploaded</strong>
+            <span>Use the Upload Semester Grade form above.</span>
+          </div>
+        <% } %>
+      </section>
+    </main>
+  </div>
+</div>
+</body>
+</html>
